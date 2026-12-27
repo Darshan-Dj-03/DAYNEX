@@ -478,20 +478,26 @@ app.post(
   }),
 );
 
-const webDir = fileURLToPath(new URL('../../web/dist/', import.meta.url));
-if (existsSync(webDir)) app.use(express.static(webDir));
+if (!process.env.VERCEL) {
+  const webDir = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+  if (existsSync(webDir)) app.use(express.static(webDir));
+}
 
 app.use((err: unknown, _q: express.Request, r: express.Response, _n: express.NextFunction) => {
   const e = err as Error;
   r.status(400).json({ error: e instanceof z.ZodError ? e.issues.map((i) => i.message).join(', ') : e.message });
 });
 
-const port = Number(process.env.PORT ?? 3001);
-const host = process.env.HOST ?? '0.0.0.0';
-app.listen(port, host, () => {
-  console.log(
-    `DAYNEX API listening on ${host}:${port}` +
-      (firebaseAuthEnabled() ? ' (Firebase auth required)' : ' (local mode)'),
-  );
-  startWorker();
-});
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT ?? 3001);
+  const host = process.env.HOST ?? '0.0.0.0';
+  app.listen(port, host, () => {
+    console.log(
+      `DAYNEX API listening on ${host}:${port}` +
+        (firebaseAuthEnabled() ? ' (Firebase auth required)' : ' (local mode)'),
+    );
+    startWorker();
+  });
+}
+
+export default app;
