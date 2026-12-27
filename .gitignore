@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.*
+!.env.example
+dist
+target
+*.log
+
+
+.local-test-db/
+
+.lifeos-preview/
+.neon

@@ -1,0 +1,129 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model Workspace {
+ id String @id @default(cuid())
+ name String @default("My workspace")
+ timezone String @default("Asia/Kolkata")
+ settings Json @default("{}")
+ days Day[]
+ templates Template[]
+ tasks Task[]
+ sessions FocusSession[]
+ xp Xp[]
+ rewards Reward[]
+ events NotificationEvent[]
+}
+model Day {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+ date String
+ nodes Node[]
+ @@unique([workspaceId,date])
+}
+model Template {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId], references:[id], onDelete:Cascade)
+ name String
+ nodes Node[]
+ @@unique([workspaceId,name])
+}
+model Node {
+ id String @id @default(cuid())
+ dayId String?
+ day Day? @relation(fields:[dayId], references:[id], onDelete:Cascade)
+ templateId String?
+ template Template? @relation(fields:[templateId], references:[id], onDelete:Cascade)
+ parentId String?
+ parent Node? @relation("Tree",fields:[parentId],references:[id],onDelete:SetNull)
+ children Node[] @relation("Tree")
+ tasks Task[]
+ focusSessions FocusSession[]
+ title String
+ description String @default("")
+ start String @default("09:00")
+ end String @default("10:00")
+ category String @default("Personal")
+ color String @default("violet")
+ priority String @default("Medium")
+ completed Boolean @default(false)
+ recurring Boolean @default(false)
+ x Float @default(0)
+ y Float @default(0)
+ @@index([dayId])
+ @@index([templateId])
+}
+model Task {
+ id String @id @default(cuid())
+ activityId String?
+ activity Node? @relation(fields:[activityId],references:[id],onDelete:SetNull)
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+ title String
+ description String @default("")
+ dueAt DateTime?
+ remindAt DateTime?
+ priority String @default("Medium")
+ category String @default("Personal")
+ tags String[] @default([])
+ recurrence String @default("None")
+ completed Boolean @default(false)
+ createdAt DateTime @default(now())
+ @@index([workspaceId,dueAt])
+}
+model FocusSession {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+ activityId String?
+ activity Node? @relation(fields:[activityId],references:[id],onDelete:SetNull)
+ notes String @default("")
+ minutes Int
+ completedAt DateTime @default(now())
+ @@index([workspaceId,completedAt])
+}
+model Xp {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+ source String
+ amount Int
+ createdAt DateTime @default(now())
+ @@unique([workspaceId,source])
+}
+model Reward {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+ title String
+ cost Int
+ redeemedAt DateTime?
+}
+model NotificationEvent {
+ id String @id @default(cuid())
+ workspaceId String
+ workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:Cascade)
+ key String
+ title String
+ dueAt DateTime
+ deliveries Delivery[]
+ @@unique([workspaceId,key])
+ @@index([dueAt])
+}
+model Delivery {
+ id String @id @default(cuid())
+ eventId String
+ event NotificationEvent @relation(fields:[eventId],references:[id],onDelete:Cascade)
+ channel String
+ status String @default("pending")
+ attempts Int @default(0)
+ nextAttempt DateTime @default(now())
+ @@unique([eventId,channel])
+}
+

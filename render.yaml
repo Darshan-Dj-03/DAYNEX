@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: daynex-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run db:generate && npm run build -w @daynex/server
+    startCommand: npm run db:deploy && npm run start -w @daynex/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

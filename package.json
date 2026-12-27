@@ -1,0 +1,23 @@
+{
+    "name":  "daynex",
+    "private":  true,
+    "workspaces":  [
+                       "apps/web",
+                       "apps/server",
+                       "packages/shared"
+                   ],
+    "scripts":  {
+                    "dev":  "concurrently \"npm run dev -w @daynex/server\" \"npm run dev -w @daynex/web\"",
+                    "build":  "npm run build -w @daynex/server \u0026\u0026 npm run build -w @daynex/web",
+                    "db:generate":  "npm run db:generate -w @daynex/server",
+                    "db:migrate":  "npm run db:migrate -w @daynex/server",
+                    "db:deploy":  "npm run db:deploy -w @daynex/server",
+                    "db:seed":  "npm run db:seed -w @daynex/server",
+                    "test":  "node --test apps/server/test/workflows.test.mjs",
+                    "start":  "npm run start -w @daynex/server"
+                },
+    "devDependencies":  {
+                            "concurrently":  "^9.1.2",
+                            "typescript":  "^5.7.3"
+                        }
+}
