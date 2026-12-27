@@ -1,26 +1,28 @@
 {
-    "name":  "@daynex/server",
-    "private":  true,
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "tsx watch src/index.ts",
-                    "build":  "tsc",
-                    "db:generate":  "prisma generate",
-                    "db:migrate":  "prisma migrate dev",
-                    "db:deploy":  "prisma migrate deploy",
-                    "db:seed":  "tsx prisma/seed.ts",
-                    "start":  "node dist/index.js"
-                },
-    "dependencies":  {
-                         "@prisma/client":  "^6.3.0",
-                         "express":  "^4.21.2",
-                         "dotenv":  "^16.4.7",
-                         "zod":  "^3.24.1"
-                     },
-    "devDependencies":  {
-                            "@types/express":  "^4.17.21",
-                            "@types/node":  "^22.10.0",
-                            "prisma":  "^6.3.0",
-                            "tsx":  "^4.19.2"
-                        }
+    "name": "@daynex/server",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "db:generate": "prisma generate",
+        "db:migrate": "prisma migrate dev",
+        "db:deploy": "prisma migrate deploy",
+        "db:seed": "tsx prisma/seed.ts",
+        "start": "node dist/index.js"
+    },
+    "dependencies": {
+        "@prisma/client": "^6.3.0",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.2",
+        "web-push": "^4.0.0",
+        "zod": "^3.24.1"
+    },
+    "devDependencies": {
+        "@types/express": "^4.17.21",
+        "@types/node": "^22.10.0",
+        "@types/web-push": "^3.6.4",
+        "prisma": "^6.3.0",
+        "tsx": "^4.19.2"
+    }
 }

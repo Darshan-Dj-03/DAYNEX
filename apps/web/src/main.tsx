@@ -897,6 +897,7 @@ function SettingsView({
               theme: nextTheme,
               workMinutes: Number(f.get('work')),
               breakMinutes: Number(f.get('break')),
+              pushEnabled: f.get('push') === 'on',
               telegramEnabled: f.get('telegram') === 'on',
               windowsEnabled: f.get('windows') === 'on',
             },
@@ -951,6 +952,14 @@ function SettingsView({
             max="60"
             defaultValue={Number(boot.workspace.settings.breakMinutes ?? 5)}
           />
+        </label>
+        <label className="inline">
+          <input
+            type="checkbox"
+            name="push"
+            defaultChecked={boot.workspace.settings.pushEnabled !== false}
+          />{' '}
+          Mobile / browser push notifications
         </label>
         <label className="inline">
           <input

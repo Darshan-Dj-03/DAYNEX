@@ -10,6 +10,13 @@ import { quests } from './quests.js';
 import { randomUUID } from 'node:crypto';
 import { sendTelegram, telegramConfigured } from './telegram.js';
 import { showWindowsNotification, windowsAvailable } from './windows.js';
+import {
+  pushConfigured,
+  readSubscriptions,
+  sendWebPushToWorkspace,
+  vapidPublicKey,
+  type StoredPushSubscription,
+} from './push.js';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -452,6 +459,9 @@ app.get(
       take: 12,
     });
     r.json({
+      pushConfigured: pushConfigured(),
+      pushEnabled: settings.pushEnabled !== false,
+      pushDeviceCount: readSubscriptions(settings).length,
       telegramConfigured: telegramConfigured(),
       telegramEnabled: settings.telegramEnabled !== false,
       windowsEnabled: settings.windowsEnabled !== false,
@@ -466,6 +476,91 @@ app.get(
         dueAt: d.event.dueAt,
       })),
     });
+  }),
+);
+
+app.get(
+  '/api/push/public-key',
+  route(async (_q, r) => {
+    r.json({ configured: pushConfigured(), publicKey: pushConfigured() ? vapidPublicKey() : null });
+  }),
+);
+
+app.post(
+  '/api/push/subscribe',
+  route(async (q, r) => {
+    const subSchema = z.object({
+      endpoint: z.string().url().max(2048),
+      keys: z.object({
+        p256dh: z.string().min(10).max(512),
+        auth: z.string().min(6).max(512),
+      }),
+      deviceLabel: z.string().max(100).optional(),
+    });
+    const sub = subSchema.parse(q.body);
+    const w = await workspace();
+    const settings = (w.settings ?? {}) as Record<string, unknown>;
+    const existing = readSubscriptions(settings).filter((s) => s.endpoint !== sub.endpoint);
+    const next: StoredPushSubscription[] = [
+      ...existing.slice(-9),
+      {
+        endpoint: sub.endpoint,
+        keys: sub.keys,
+        deviceLabel: sub.deviceLabel,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    await db.workspace.update({
+      where: { id: w.id },
+      data: { settings: { ...settings, pushEnabled: true, pushSubscriptions: next } },
+    });
+    r.json({ ok: true, count: next.length });
+  }),
+);
+
+app.post(
+  '/api/push/unsubscribe',
+  route(async (q, r) => {
+    const { endpoint } = z.object({ endpoint: z.string().url() }).parse(q.body);
+    const w = await workspace();
+    const settings = (w.settings ?? {}) as Record<string, unknown>;
+    const next = readSubscriptions(settings).filter((s) => s.endpoint !== endpoint);
+    await db.workspace.update({
+      where: { id: w.id },
+      data: { settings: { ...settings, pushSubscriptions: next } },
+    });
+    r.json({ ok: true, count: next.length });
+  }),
+);
+
+app.post(
+  '/api/notifications/test/push',
+  route(async (_q, r) => {
+    const w = await workspace();
+    const settings = (w.settings ?? {}) as Record<string, unknown>;
+    if (settings.pushEnabled === false) {
+      throw new Error('Enable mobile/browser push notifications and save settings first.');
+    }
+    const subs = readSubscriptions(settings);
+    if (!subs.length) {
+      throw new Error('No subscribed device yet. Click "Enable on this device" first.');
+    }
+    const sampleTime = new Intl.DateTimeFormat('en-US', {
+      timeZone: w.timezone,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(new Date());
+    const result = await sendWebPushToWorkspace(w.id, {
+      title: 'Daynex test reminder',
+      body: `${sampleTime} · Your scheduled alerts will appear here`,
+      url: '/',
+      tag: 'daynex-test',
+    });
+    if (result.sent === 0) {
+      throw new Error('Could not reach your device push service. Try disabling and re-enabling alerts on this device.');
+    }
+    r.json({ ok: true, ...result });
   }),
 );
 

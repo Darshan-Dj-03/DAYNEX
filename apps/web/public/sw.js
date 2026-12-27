@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daynex-shell-v1';
+const CACHE_NAME = 'daynex-shell-v2';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/daynex-mark.svg', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -38,5 +38,47 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => caches.match(request).then((cached) => cached || caches.match('/'))),
+  );
+});
+
+// Real mobile & desktop notification bar push handler
+self.addEventListener('push', (event) => {
+  let payload = { title: 'Daynex', body: 'You have a scheduled activity', url: '/', tag: 'daynex-reminder' };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      vibrate: [120, 60, 120],
+      data: { url: payload.url || '/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    }),
   );
 });
