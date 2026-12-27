@@ -11,6 +11,7 @@ import {
   Plus,
   Leaf,
   CalendarDays,
+  Layers,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,10 +27,14 @@ import { api, type Boot, type Day, type Task, dateLabel, shift, zoneDate, clockT
 
 export function WeekView({
   today,
+  refreshKey = 0,
   onOpen,
+  onTemplate,
 }: {
   today: string;
+  refreshKey?: number;
   onOpen: (date: string) => void;
+  onTemplate: (date: string) => void;
 }) {
   const monday = shift(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7));
   const [offset, setOffset] = useState(0);
@@ -47,7 +52,7 @@ export function WeekView({
     return () => {
       active = false;
     };
-  }, [monday, offset]);
+  }, [monday, offset, refreshKey]);
 
   const toggle = (d: string) =>
     setExpanded((old) => {
@@ -126,6 +131,9 @@ export function WeekView({
                 <div className="toolbar">
                   <button className="primary" onClick={() => onOpen(d.date)}>
                     Open day
+                  </button>
+                  <button onClick={() => onTemplate(d.date)}>
+                    <Layers size={14} /> Templates
                   </button>
                 </div>
               </motion.div>

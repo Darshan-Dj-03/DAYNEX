@@ -2694,6 +2694,221 @@ select option {
   color: var(--accent);
 }
 
+/* ---------- Templates Modal ---------- */
+
+.tpl-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tpl-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 5px 12px;
+  align-self: flex-start;
+}
+
+.tpl-target svg {
+  color: var(--accent);
+}
+
+.tpl-target strong {
+  color: var(--text);
+}
+
+.tpl-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.tpl-tabs button {
+  justify-content: center;
+  padding: 7px 10px;
+}
+
+.tpl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tpl-intro {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.tpl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tpl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.tpl-row:hover {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--surface) 72%, var(--panel));
+}
+
+.tpl-row-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tpl-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tpl-row-title strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tpl-apply-btn {
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+.tpl-delete-btn:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.tpl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 26px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  color: var(--muted);
+}
+
+.tpl-empty svg {
+  color: var(--accent);
+}
+
+.tpl-empty p {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.tpl-empty small {
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+.tpl-divider {
+  height: 1px;
+  background: var(--line-subtle);
+}
+
+.tpl-quick-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.tpl-holiday-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.tpl-holiday-bar strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.tpl-holiday-bar small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.tpl-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tpl-shortcuts select {
+  flex: 1;
+  min-width: 150px;
+}
+
+.tpl-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tpl-rule-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.tpl-day-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.tpl-day-label.is-sun {
+  color: var(--evening);
+}
+
+.tpl-save-form label {
+  gap: 8px;
+}
+
+.tpl-save-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tpl-save-row input {
+  flex: 1;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {

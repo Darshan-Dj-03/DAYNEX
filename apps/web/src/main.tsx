@@ -22,9 +22,11 @@ import {
   Check,
   Leaf,
   LogOut,
+  Layers,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthGate';
 import { Planner } from './Planner';
+import { TemplatesModal } from './Templates';
 import { Editor, Modal } from './Dialogs';
 import { NotificationChannels } from './NotificationChannels';
 import { api, type Boot, type Day, type Node, type Task, dateLabel, shift, clockTime } from './types';
@@ -74,7 +76,9 @@ function App() {
   const [mode, setMode] = useState<'auto' | 'free'>('auto');
   const [theme, setTheme] = useState<ThemeId>('Daylight');
   const [edit, setEdit] = useState<Edit>();
-  const [dialog, setDialog] = useState<'reward' | null>(null);
+  const [dialog, setDialog] = useState<'reward' | 'templates' | null>(null);
+  const [templateDate, setTemplateDate] = useState('');
+  const [weekRefresh, setWeekRefresh] = useState(0);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(new Date());
@@ -218,6 +222,11 @@ function App() {
   function openDay(d: string) {
     setDate(d);
     setPage('My Day');
+  }
+
+  function openTemplates(d: string) {
+    setTemplateDate(d);
+    setDialog('templates');
   }
 
 
@@ -476,6 +485,13 @@ function App() {
                             </button>
                           </div>
                           {date !== today && <button onClick={() => setDate(today)}>Today</button>}
+                          <button
+                            type="button"
+                            onClick={() => openTemplates(date || today)}
+                            title="Schedule templates & weekly rules"
+                          >
+                            <Layers size={14} /> Templates
+                          </button>
                         </motion.div>
                       </motion.div>
 
@@ -653,7 +669,12 @@ function App() {
                   )}
 
                   {page === 'Weekly Planner' && (
-                    <WeekView today={today} onOpen={openDay} />
+                    <WeekView
+                      today={today}
+                      refreshKey={weekRefresh}
+                      onOpen={openDay}
+                      onTemplate={openTemplates}
+                    />
                   )}
                   {page === 'Tasks & Reminders' && (
                     <TasksView
@@ -724,9 +745,23 @@ function App() {
       <AnimatePresence>
         {dialog && (
           <Modal
-            title="Create reward"
+            title={dialog === 'templates' ? 'Schedule templates' : 'Create reward'}
             onClose={() => setDialog(null)}
           >
+            {dialog === 'templates' && boot && (
+              <TemplatesModal
+                boot={boot}
+                date={templateDate || date || today}
+                onClose={() => setDialog(null)}
+                onAction={(fn, msg, closeAfter) => {
+                  void run(async () => {
+                    await fn();
+                    setWeekRefresh((k) => k + 1);
+                    if (closeAfter) setDialog(null);
+                  }, msg);
+                }}
+              />
+            )}
             {dialog === 'reward' && (
               <form
                 className="form-grid"

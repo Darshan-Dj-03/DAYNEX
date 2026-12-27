@@ -208,8 +208,12 @@ app.post(
   '/api/templates',
   route(async (q, r) => {
     const wid = currentWorkspaceId();
-    const name = z.string().min(1).max(80).parse(q.body.name);
+    const name = z.string().trim().min(1).max(80).parse(q.body.name);
     const d = await getDay(dateSchema.parse(q.body.date));
+    const existing = await db.template.findFirst({ where: { workspaceId: wid, name } });
+    if (existing) {
+      throw new Error(`A template named "${name}" already exists.`);
+    }
     r.json(
       await db.$transaction(async (tx) => {
         const t = await tx.template.create({ data: { workspaceId: wid, name } });
@@ -217,6 +221,30 @@ app.post(
         return t;
       }),
     );
+  }),
+);
+
+app.delete(
+  '/api/templates/:id',
+  route(async (q, r) => {
+    const w = await workspace();
+    const tpl = await db.template.findFirstOrThrow({ where: { id: q.params.id, workspaceId: w.id } });
+    const s = (w.settings ?? {}) as Record<string, unknown>;
+    const a = { ...((s.assignments as Record<string, string>) ?? {}) };
+    let changed = false;
+    for (const [k, v] of Object.entries(a)) {
+      if (v === tpl.id) {
+        delete a[k];
+        changed = true;
+      }
+    }
+    await db.$transaction(async (tx) => {
+      await tx.template.delete({ where: { id: tpl.id } });
+      if (changed) {
+        await tx.workspace.update({ where: { id: w.id }, data: { settings: { ...s, assignments: a } } });
+      }
+    });
+    r.json({ ok: true });
   }),
 );
 
@@ -252,13 +280,37 @@ app.post(
   '/api/assignments',
   route(async (q, r) => {
     const w = await workspace();
-    const { templateId, weekdays } = z
-      .object({ templateId: z.string(), weekdays: z.array(z.number().int().min(0).max(6)) })
+    const parsed = z
+      .object({
+        templateId: z.string().nullable().optional(),
+        weekdays: z.array(z.number().int().min(0).max(6)).optional(),
+        map: z.record(z.string().regex(/^[0-6]$/), z.string().nullable()).optional(),
+      })
       .parse(q.body);
-    await db.template.findFirstOrThrow({ where: { id: templateId, workspaceId: w.id } });
-    const s = w.settings as Record<string, unknown>;
+    const s = (w.settings ?? {}) as Record<string, unknown>;
     const a = { ...((s.assignments as Record<string, string>) ?? {}) };
-    for (const day of weekdays) a[String(day)] = templateId;
+
+    if (parsed.map) {
+      const validIds = new Set(
+        (await db.template.findMany({ where: { workspaceId: w.id }, select: { id: true } })).map((t) => t.id),
+      );
+      for (const [dayKey, tplId] of Object.entries(parsed.map)) {
+        if (!tplId) {
+          delete a[dayKey];
+        } else {
+          if (!validIds.has(tplId)) throw new Error('Template not found');
+          a[dayKey] = tplId;
+        }
+      }
+    } else if (parsed.weekdays?.length) {
+      if (parsed.templateId) {
+        await db.template.findFirstOrThrow({ where: { id: parsed.templateId, workspaceId: w.id } });
+        for (const day of parsed.weekdays) a[String(day)] = parsed.templateId;
+      } else {
+        for (const day of parsed.weekdays) delete a[String(day)];
+      }
+    }
+
     r.json(await db.workspace.update({ where: { id: w.id }, data: { settings: { ...s, assignments: a } } }));
   }),
 );

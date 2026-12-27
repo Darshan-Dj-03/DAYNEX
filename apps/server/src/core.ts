@@ -100,6 +100,22 @@ export async function getDay(date: string) {
   try {
     return await db.$transaction(async (tx) => {
       const d = await tx.day.create({ data: { workspaceId: w.id, date } });
+      const weekday = String(new Date(date + 'T12:00:00Z').getUTCDay());
+      const settings = (w.settings ?? {}) as Record<string, unknown>;
+      const assignments = (settings.assignments ?? {}) as Record<string, string>;
+      const assignedTemplateId = assignments[weekday];
+
+      if (assignedTemplateId) {
+        const tpl = await tx.template.findFirst({
+          where: { id: assignedTemplateId, workspaceId: w.id },
+          include: { nodes: true },
+        });
+        if (tpl?.nodes.length) {
+          await copyNodes(tx, tpl.nodes, { dayId: d.id });
+          return tx.day.findUniqueOrThrow({ where: { id: d.id }, include: { nodes: true } });
+        }
+      }
+
       const previous = await tx.day.findFirst({
         where: { workspaceId: w.id, date: { lt: date } },
         orderBy: { date: 'desc' },
