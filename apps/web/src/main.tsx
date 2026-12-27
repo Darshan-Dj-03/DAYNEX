@@ -23,6 +23,7 @@ import {
   Leaf,
   LogOut,
   Layers,
+  Download,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './AuthGate';
 import { Planner } from './Planner';
@@ -82,6 +83,23 @@ function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(new Date());
+  const [installEvent, setInstallEvent] = useState<
+    (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }) | null
+  >(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> });
+    };
+    const onInstalled = () => setInstallEvent(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     const b = await api<Boot>('/bootstrap');
@@ -320,6 +338,17 @@ function App() {
               </span>
             )}
           </button>
+
+          {installEvent && !collapsed && (
+            <button
+              className="collapse-button"
+              onClick={() => {
+                void installEvent.prompt().then(() => setInstallEvent(null)).catch(() => {});
+              }}
+            >
+              <Download size={15} /> Install app
+            </button>
+          )}
 
           {user && !collapsed && (
             <button className="collapse-button signout-btn" onClick={() => void signOut()}>
@@ -946,6 +975,12 @@ function SettingsView({
       <NotificationChannels />
     </div>
   );
+}
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
 }
 
 createRoot(document.getElementById('root')!).render(
